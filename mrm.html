@@ -324,7 +324,7 @@ dl.kv dd.pre { white-space: pre-wrap; }
       '<label class="f">Agenda</label><textarea rows="6" data-f="agenda">' + esc(d.agenda) + '</textarea>' +
       '</div>';
 
-    if (!d.id) {
+    if (!d.id || d.status === 'Draft') {
       html += '<div class="gm-sec">Review of open actions <small>' + open.length + ' open · change only what was discussed</small></div>' +
         open.map(function (a) {
           var r = d.reviews[a.id] || {};
@@ -408,7 +408,7 @@ dl.kv dd.pre { white-space: pre-wrap; }
     api('mrmMeetingSave', {
       m: { id: d.id, date: d.date, title: d.title, chair: d.chair, attendees: d.attendees, agenda: d.agenda, minutes: d.minutes,
         decisions: d.decisions, nextDate: d.nextDate, momUrl: d.momUrl, status: status },
-      reviews: d.id ? [] : reviews, newActions: d.id ? [] : newActions
+      reviews: (!d.id || d.status === 'Draft') ? reviews : [], newActions: (!d.id || d.status === 'Draft') ? newActions : []
     }).then(function (r) {
       store.del(DRAFT_KEY);
       return load().then(function () {
@@ -436,7 +436,7 @@ dl.kv dd.pre { white-space: pre-wrap; }
     if (e.target.id === 'editMeet') {
       var m = findMeeting(S.meeting);
       putDraft({ id: m.id, date: m.date, title: m.title, chair: m.chair, attendees: m.attendees, agenda: m.agenda, minutes: m.minutes, decisions: m.decisions,
-        nextDate: m.nextDate, momUrl: m.momUrl, reviews: {}, newActions: [] });
+        nextDate: m.nextDate, momUrl: m.momUrl, status: m.status, reviews: {}, newActions: m.status === 'Draft' ? [{ item: '', owner: '', target: '', severity: 'medium', category: '' }] : [] });
       showView('meet'); window.scrollTo({ top: 0 });
     }
   });
