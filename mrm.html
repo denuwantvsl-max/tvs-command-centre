@@ -126,6 +126,33 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; }
 .pre { white-space: pre-wrap; }
 dl.kv dd.pre { white-space: pre-wrap; }
 
+/* ISO audit walk tab + slides */
+.wk-sec { margin: 16px 0 6px; font-weight: 800; font-size: 15px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.wk-sec .cl { font-weight: 600; font-size: 12.5px; color: var(--muted); }
+.wk-it { display: grid; grid-template-columns: 42px minmax(0, 1fr) 190px; gap: 10px; align-items: start; border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 9px 12px; margin: 6px 0; }
+.wk-it .id { font-weight: 800; color: var(--brand); }
+.wk-it .who { font-size: 13px; font-weight: 700; }
+.wk-it .who small { display: block; font-weight: 500; color: var(--muted); font-size: 11.5px; }
+.wk-it .nt { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+@media (max-width: 640px) { .wk-it { grid-template-columns: 38px minmax(0, 1fr); } .wk-it .who { grid-column: 2; } }
+.side-save { background: var(--green-bg); border-color: #bbf7d0; margin-top: 12px; }
+.side-save h3 { margin: 0 0 6px; }
+.side-save p { margin: 0 0 8px; font-size: 13.5px; }
+.sl { position: fixed; inset: 0; z-index: 50; background: linear-gradient(160deg, #0b1726, #102a3a); color: #fff; display: flex; flex-direction: column; }
+.sl-body { flex: 1; overflow: auto; padding: clamp(18px, 4vw, 56px) clamp(18px, 6vw, 90px); display: flex; flex-direction: column; justify-content: center; }
+.sl-body h2 { font-size: clamp(26px, 4.2vw, 46px); margin: 0 0 6px; letter-spacing: -.5px; }
+.sl-body .k { color: #67e8f9; font-weight: 700; letter-spacing: .5px; font-size: clamp(13px, 1.6vw, 16px); text-transform: uppercase; }
+.sl-body ul { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; }
+.sl-body li { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 10px 14px; font-size: clamp(15px, 2vw, 22px); display: flex; gap: 14px; justify-content: space-between; align-items: baseline; }
+.sl-body li .o { color: #67e8f9; font-weight: 700; font-size: .72em; text-align: right; flex: none; max-width: 38%; }
+.sl-body p { font-size: clamp(16px, 2.2vw, 26px); color: #e2e8f0; margin: 12px 0 0; }
+.sl-body .big { font-size: clamp(40px, 8vw, 96px); font-weight: 800; letter-spacing: -2px; margin: 10px 0; color: #fff; }
+.sl-body a { color: #67e8f9; }
+.sl-bar { display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: rgba(0,0,0,.25); }
+.sl-bar .btn { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.25); }
+.sl-bar .pg { margin-left: auto; color: #cbd5e1; font-size: 14px; }
+@media print { .sl { display: none !important; } }
+
 .print-only { display: none; }
 @media print {
   body { background: #fff; }
@@ -164,17 +191,28 @@ dl.kv dd.pre { white-space: pre-wrap; }
           <button type="button" class="chip on" data-view="meet">📝 Take a meeting</button>
           <button type="button" class="chip" data-view="list">📚 Meetings</button>
           <button type="button" class="chip" data-view="acts">✅ All actions</button>
+          <button type="button" class="chip" data-view="walk">🔍 ISO audit walk</button>
         </div>
         <div id="msg"></div>
         <section id="v-meet"></section>
         <section id="v-list" class="hidden"></section>
         <section id="v-acts" class="hidden"></section>
+        <section id="v-walk" class="hidden"></section>
       </div>
 
       <aside class="gm-side">
         <div class="card">
           <div class="gm-side-head"><h3>Pending work</h3><span class="muted small" id="pendCount"></span></div>
           <div id="pending"><div class="loading">Loading…</div></div>
+        </div>
+        <div class="card side-save">
+          <h3>💡 Save electricity and water</h3>
+          <p>Electricity and water costs have gone up. Switch off what is not in use, fix leaks and save as much as we can.</p>
+          <div class="btn-row">
+            <a class="btn sm" href="energy.html">⚡ Electricity dashboard</a>
+            <a class="btn sm" href="https://denuwantvsl-max.github.io/tvs-maintenance/app.html#readings" target="_blank" rel="noopener">💧 Water readings (CMMS)</a>
+            <a class="btn sm" href="https://denuwantvsl-max.github.io/tvs-maintenance/insights.html" target="_blank" rel="noopener">📈 Charts</a>
+          </div>
         </div>
       </aside>
     </div>
@@ -285,9 +323,124 @@ dl.kv dd.pre { white-space: pre-wrap; }
   function showView(v) {
     S.view = v;
     document.querySelectorAll('#views .chip').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-view') === v); });
-    ['meet', 'list', 'acts'].forEach(function (n) { $('v-' + n).classList.toggle('hidden', n !== v); });
+    ['meet', 'list', 'acts', 'walk'].forEach(function (n) { $('v-' + n).classList.toggle('hidden', n !== v); });
     renderView();
   }
+
+  /* ---------------- ISO audit walk (internal practice walk-round with Nadeera, Halcyon, 2026-12-03) ---------------- */
+  // o = responsible person; w: 'g' = named in the walk-round notes, 'p' = proposed (confirm in the meeting)
+  var WALK = [
+    { k: 'A', t: 'Calibration and measuring equipment', c: '7.1.5', items: [
+      { t: 'Cotton waste weighing machine: calibrate internally and keep the record.', o: 'Hirushan Akalanka', w: 'p' },
+      { t: 'Petrol issue pump: calibrate internally and keep the record.', o: 'Hirushan Akalanka', w: 'p' },
+      { t: 'Any other measuring or weighing equipment: list it, calibrate internally and keep proper records.', o: 'Hirushan Akalanka', w: 'p' },
+      { t: 'CKD side tyre inflator: calibrate.', o: 'Hirushan Akalanka', w: 'g' }] },
+    { k: 'B', t: 'Consumable area, batteries and ST garments', c: '8.4 · 8.5.4', items: [
+      { t: 'Name and display boards for the consumable areas, both SKD and CKD.', o: 'Shantha Sanjeewa', w: 'p' },
+      { t: 'MSDS displayed properly in the consumable area.', o: 'Shantha Sanjeewa', w: 'p' },
+      { t: 'Remove unwanted sample parts and empty cans, dispose of them and keep the area as clean as possible.', o: 'Shantha Sanjeewa', w: 'p' },
+      { t: 'Used batteries: separate them, show damaged and dispose-ready batteries clearly, and keep the records up to date at all times.', o: 'Shantha Sanjeewa', w: 'p' },
+      { t: 'ST garments: evaluate the suppliers of jackets and other materials, label them properly, and update the incoming inspection records and documents for the jackets.', o: 'Shantha Sanjeewa', w: 'p' }] },
+    { k: 'C', t: 'Delivery vehicle area and logistics', c: '8.5.4 · 8.6', items: [
+      { t: 'Safety boards: helmet and safety shoes for everyone, internal and external lorry drivers. Instruct on wheel chocks and other safety items.', o: 'Logistics lead (name to confirm)', w: 'c' },
+      { t: 'Fitness certificate and agreement available for external and internal drivers.', o: 'Logistics lead (name to confirm)', w: 'c' },
+      { t: 'Outsourced vehicles: fitness certificate, driver and vehicle details, agreement and evaluation of the outsourced party on file (10 two-wheeler and 5 three-wheeler vehicles).', o: 'Logistics lead (name to confirm)', w: 'c' },
+      { t: 'Plan outsourced vehicle use against internal lorries.', o: 'Logistics lead (name to confirm)', w: 'c' }] },
+    { k: 'D', t: 'Stores, forklifts and generator area', c: '7.1.4 · 8.5.4', items: [
+      { t: 'Forklift drivers: all wear safety gear and the seat belt. Check with Shantha and assign the task.', o: 'Shantha Sanjeewa', w: 'g' },
+      { t: 'Forklift speed limit displayed.', o: 'Shantha Sanjeewa', w: 'g' },
+      { t: 'Forklift fitness certificates available.', o: 'Shantha Sanjeewa', w: 'g' },
+      { t: 'Generator area: clean and separate it.', o: 'Hirushan Akalanka', w: 'p' }] },
+    { k: 'E', t: 'Production, transit, DVA and CKD', c: '8.5 · 8.7', items: [
+      { t: 'Jagath and Golin team: proper form and PPE when working on site.', o: 'Galhena (Production)', w: 'p' },
+      { t: '3W painting process: proper PPE in place. 3W iron cutting: controlled and with PPE.', o: 'Galhena (Production)', w: 'p' },
+      { t: 'Transit damage inspection card: details filled in by the transit personnel.', o: 'Galhena (Production)', w: 'p' },
+      { t: 'Transit part area: clear the unwanted junk and shift it to the Japan kade. Keep the transit process documents maintained and updated.', o: 'Galhena (Production)', w: 'p' },
+      { t: 'MB repair record: add a checklist and document control for the record.', o: 'Galhena (Production)', w: 'p' },
+      { t: 'Defect card: enlarge the paper, more room for defect recording, more room for tester comments.', o: 'Galhena (Production)', w: 'p' },
+      { t: 'DVA: label battery and damaged parts clearly, display the LOT/batch, rearrange the fallen CKD shipments, label properly and show locations clearly on the white boards.', o: 'Galhena (Production)', w: 'p' },
+      { t: 'CKD quality inspection: define what happens if a defect card is lost.', o: 'Galhena (Production)', w: 'p' },
+      { t: 'CKD major rectification area: clear visual board.', o: 'Galhena (Production)', w: 'p' }] },
+    { k: 'F', t: 'Visual boards and MSDS', c: '7.1.4 · 8.5.1', items: [
+      { t: 'Display the MSDS of the chemicals used: paint, solvents, grease, lubricants, petrol and diesel.', o: 'Hirushan Akalanka', w: 'p' },
+      { t: 'Petrol handling: MSDS and safety display at the petrol issuing station.', o: 'Hirushan Akalanka', w: 'p' }] },
+    { k: 'G', t: 'Training and document control', c: '7.2 · 7.5', items: [
+      { t: 'Training session for the site security staff on what they must do and how to do their checking. Keep the training record.', o: 'Malindu Kaluthanthri (HR)', w: 'g' },
+      { t: 'Document control for the CKD training documents. Check with Galhena what the SPARK requirement is.', o: 'Galhena', w: 'g' }] },
+    { k: 'H', t: 'Points to agree in the meeting (how we present these areas)', c: '4.3 · 8.5', items: [
+      { t: 'The 180C warehouse: agree the correct description to use in the audit (yard shipment or warehouse).', o: 'Denuwan Chamara', w: 'p' },
+      { t: 'Petrol storage huts and petrol unloading and loading work: agree how they are shown, with the procedure, MSDS and safety records ready.', o: 'Denuwan Chamara', w: 'p' },
+      { t: 'Cannibalisation of parts: agree how it is controlled and documented.', o: 'Denuwan Chamara', w: 'p' }] }
+  ];
+  WALK.forEach(function (s) { s.items.forEach(function (it, i) { it.id = s.k + (i + 1); }); });
+  function whoHtml(it) {
+    return '<div class="who">👤 ' + esc(it.o) + '<small>' + (it.w === 'g' ? 'named in the walk-round notes' : 'proposed, confirm in the meeting') + '</small></div>';
+  }
+  function renderWalk() {
+    var n = 0; WALK.forEach(function (s) { n += s.items.length; });
+    var html = '<div class="card"><h2 style="margin:0 0 4px">ISO audit walk-round: issues to fix before SA2</h2>' +
+      '<p class="muted small" style="margin:0 0 10px">Practice walk-round with Nadeera (Halcyon) on 3-Dec-2026. ' + n + ' points in ' + WALK.length + ' sections. Surveillance audit 2 (Bureau Veritas): Mon 21-Dec-2026.</p>' +
+      '<div class="btn-row"><button type="button" class="btn dark" id="wkPresent">📽️ Present as slides</button></div></div>';
+    WALK.forEach(function (s) {
+      html += '<div class="wk-sec"><span>' + esc(s.k) + '. ' + esc(s.t) + '</span><span class="cl">Clause ' + esc(s.c) + ' · ' + s.items.length + ' point' + (s.items.length > 1 ? 's' : '') + '</span></div>';
+      s.items.forEach(function (it) {
+        html += '<div class="wk-it"><span class="id">' + esc(it.id) + '</span><div>' + esc(it.t) + '</div>' + whoHtml(it) + '</div>';
+      });
+    });
+    $('v-walk').innerHTML = html;
+  }
+
+  /* slides: arrow keys / buttons, Esc to close */
+  var SL = { i: 0, list: [] };
+  function buildSlides() {
+    var out = [];
+    out.push('<div class="k">Plant Operations team meeting · Mon 7-Dec-2026</div><h2>ISO 9001 audit walk-round</h2><p>Issues found on the practice walk with Nadeera (Halcyon), who is responsible, and how we close them before the audit.</p>');
+    out.push('<div class="k">Formal notice</div><h2>Surveillance audit 2</h2><div class="big">Mon 21-Dec-2026</div><p>Bureau Veritas. Last surveillance audit (SA1): 13-Oct-2025.</p>' +
+      '<p>Likely focus areas: Procurement (supplier evaluation), Stores, Logistics and delivery, Sales and customer satisfaction. Finance is possible.</p>');
+    out.push('<div class="k">How we work on the gaps</div><h2>One owner, one fix, one record</h2><ul>' +
+      ['Every point has one responsible person.', 'Fix it on the floor, then keep the record or a photo as evidence.', 'Owners report progress at the next meeting.', 'Walk the areas again before the audit and check each point is closed.']
+        .map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>');
+    WALK.forEach(function (s) {
+      out.push('<div class="k">Section ' + esc(s.k) + ' · Clause ' + esc(s.c) + '</div><h2>' + esc(s.t) + '</h2><ul>' +
+        s.items.map(function (it) { return '<li><span>' + esc(it.t) + '</span><span class="o">' + esc(it.o) + '</span></li>'; }).join('') + '</ul>');
+    });
+    var by = {}; WALK.forEach(function (s) { s.items.forEach(function (it) { by[it.o] = (by[it.o] || 0) + 1; }); });
+    out.push('<div class="k">Who is responsible</div><h2>Points per person</h2><ul>' +
+      Object.keys(by).map(function (o) { return '<li><span>' + esc(o) + '</span><span class="o">' + by[o] + ' point' + (by[o] > 1 ? 's' : '') + '</span></li>'; }).join('') + '</ul>');
+    out.push('<div class="k">Cost saving</div><h2>Save electricity and water</h2><p>Electricity and water costs have gone up. Save as much as we can.</p>' +
+      '<ul><li><a href="energy.html">⚡ Electricity dashboard</a></li><li><a href="https://denuwantvsl-max.github.io/tvs-maintenance/app.html#readings" target="_blank" rel="noopener">💧 Water readings (CMMS)</a></li></ul>');
+    return out;
+  }
+  function slideShow() {
+    var el = $('slides'); if (!el) return;
+    el.querySelector('.sl-body').innerHTML = SL.list[SL.i];
+    el.querySelector('.pg').textContent = (SL.i + 1) + ' / ' + SL.list.length;
+  }
+  function slideOpen() {
+    SL.list = buildSlides(); SL.i = 0;
+    var el = document.createElement('div'); el.id = 'slides'; el.className = 'sl no-print';
+    el.innerHTML = '<div class="sl-body"></div><div class="sl-bar"><button type="button" class="btn sm" data-sl="prev">‹ Back</button><button type="button" class="btn sm" data-sl="next">Next ›</button><button type="button" class="btn sm" data-sl="close">Close</button><span class="pg"></span></div>';
+    document.body.appendChild(el); slideShow();
+    try { if (el.requestFullscreen) { var p = el.requestFullscreen(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
+  }
+  function slideClose() {
+    var el = $('slides'); if (!el) return;
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+    el.remove();
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.id === 'wkPresent') { slideOpen(); return; }
+    var b = e.target.closest('[data-sl]'); if (!b) return;
+    var a = b.getAttribute('data-sl');
+    if (a === 'close') slideClose();
+    else { SL.i = Math.max(0, Math.min(SL.list.length - 1, SL.i + (a === 'next' ? 1 : -1))); slideShow(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!$('slides')) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { SL.i = Math.min(SL.list.length - 1, SL.i + 1); slideShow(); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { SL.i = Math.max(0, SL.i - 1); slideShow(); e.preventDefault(); }
+    else if (e.key === 'Escape') slideClose();
+  });
   $('views').addEventListener('click', function (e) {
     var b = e.target.closest('[data-view]'); if (!b) return;
     msg(); if (b.getAttribute('data-view') === 'list') S.meeting = null; showView(b.getAttribute('data-view'));
@@ -296,6 +449,7 @@ dl.kv dd.pre { white-space: pre-wrap; }
     if (S.view === 'meet') renderMeet();
     if (S.view === 'list') renderList();
     if (S.view === 'acts') renderActs();
+    if (S.view === 'walk') renderWalk();
   }
 
   /* ---------------- take a meeting ---------------- */
