@@ -82,6 +82,12 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; }
 .gm-row > div { min-width: 0; }
 .gm-names { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
 .gm-names .chip { font-size: 12.5px; padding: 5px 10px; }
+.gm-names .chip.add { border-style: dashed; }
+.gm-names .chip .x { margin-left: 6px; font-weight: 800; opacity: .55; padding: 0 2px; }
+.gm-names .chip .x:hover { opacity: 1; }
+.gm-newname { display: inline-flex; gap: 6px; align-items: center; }
+.gm-newname.hidden { display: none; }
+.gm-newname input { width: 190px; padding: 5px 9px; font-size: 13px; }
 
 /* pending list (side) */
 .pend { display: block; width: 100%; text-align: left; border: 0; background: #f8fafc; border-radius: 10px; padding: 9px 10px; margin: 6px 0;
@@ -269,6 +275,14 @@ dl.kv dd.pre { white-space: pre-wrap; }
   var DRAFT_KEY = 'gmrm_draft';
   var NAMES = ['Kaushal Allis', 'Denuwan Chamara', 'Kalpa Siriwardena', 'Pasindu Padipperuma', 'Chathura Jayalath', 'Aruna Wijesinghe',
     'Malindu Kaluthanthri', 'Supun Nelantha', 'Shantha Sanjeewa', 'Hirushan Akalanka', 'Gayan', 'Chathuranga Dias'];
+  // Extra attendee names added on the page (kept in this browser), shown as chips next to the default names.
+  var NAMES_KEY = 'gmrm_names';
+  function extraNames() { try { var x = JSON.parse(store.get(NAMES_KEY) || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } }
+  function allNames(att) {
+    var out = NAMES.slice();
+    extraNames().concat(att || []).forEach(function (n) { if (n && out.indexOf(n) < 0) out.push(n); });
+    return out;
+  }
   var AGENDA = '1. Review of open action items\n2. Safety, fire and 5S\n3. Maintenance and utilities\n4. Production and quality issues\n5. Stores, logistics and suppliers\n6. New items\n7. Any other business';
   var S = { data: null, view: 'meet', actFilter: 'open', openAct: '', meeting: null };
 
@@ -472,8 +486,14 @@ dl.kv dd.pre { white-space: pre-wrap; }
       '<div class="gm-row"><div><label class="f">Meeting date</label><input type="date" data-f="date" value="' + esc(d.date) + '"></div>' +
       '<div><label class="f">Title</label><input type="text" data-f="title" value="' + esc(d.title) + '"></div>' +
       '<div><label class="f">Chaired by</label><input type="text" data-f="chair" value="' + esc(d.chair) + '"></div></div>' +
-      '<label class="f">Attendees <span class="opt">tap names, or type (comma separated)</span></label>' +
-      '<div class="gm-names" id="names">' + NAMES.map(function (n) { return '<button type="button" class="chip' + (att.indexOf(n) >= 0 ? ' on' : '') + '" data-name="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>' +
+      '<label class="f">Attendees <span class="opt">tap names, add a new name, or type (comma separated)</span></label>' +
+      '<div class="gm-names" id="names">' + allNames(att).map(function (n) {
+        var extra = NAMES.indexOf(n) < 0;
+        return '<button type="button" class="chip' + (att.indexOf(n) >= 0 ? ' on' : '') + (extra ? ' extra' : '') + '" data-name="' + esc(n) + '">' + esc(n) +
+          (extra ? '<span class="x" data-delname="' + esc(n) + '" title="Remove this name from the list">×</span>' : '') + '</button>';
+      }).join('') +
+      '<button type="button" class="chip add" id="addName">＋ Add name</button>' +
+      '<span class="gm-newname hidden" id="newNameBox"><input type="text" id="newName" maxlength="60" placeholder="Full name"><button type="button" class="btn sm dark" id="newNameOk">Add</button></span></div>' +
       '<input type="text" data-f="attendees" value="' + esc(d.attendees) + '">' +
       '<label class="f">Agenda</label><textarea rows="6" data-f="agenda">' + esc(d.agenda) + '</textarea>' +
       '</div>';
@@ -529,9 +549,29 @@ dl.kv dd.pre { white-space: pre-wrap; }
     }
     putDraft(d);
   }
+  function addNewName() {
+    var inp = $('newName'); if (!inp) return;
+    var n = inp.value.replace(/[,<>]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!n) { inp.focus(); return; }
+    var ex = extraNames(); if (NAMES.indexOf(n) < 0 && ex.indexOf(n) < 0) { ex.push(n); store.set(NAMES_KEY, JSON.stringify(ex)); }
+    var d = getDraft(), att = d.attendees.split(/\s*,\s*/).filter(String);
+    if (att.indexOf(n) < 0) att.push(n);
+    d.attendees = att.join(', '); putDraft(d); renderMeet();
+  }
+  $('v-meet').addEventListener('keydown', function (e) {
+    if (e.target.id === 'newName' && e.key === 'Enter') { e.preventDefault(); addNewName(); }
+  });
   $('v-meet').addEventListener('click', function (e) {
     var d = getDraft(), b;
-    if ((b = e.target.closest('[data-name]'))) {
+    if ((b = e.target.closest('[data-delname]'))) {           // remove an added name (only names added on the page)
+      var dn = b.getAttribute('data-delname');
+      store.set(NAMES_KEY, JSON.stringify(extraNames().filter(function (x) { return x !== dn; })));
+      d.attendees = d.attendees.split(/\s*,\s*/).filter(function (x) { return x && x !== dn; }).join(', '); putDraft(d); renderMeet();
+    } else if (e.target.id === 'addName') {
+      $('newNameBox').classList.remove('hidden'); e.target.classList.add('hidden'); $('newName').focus();
+    } else if (e.target.id === 'newNameOk') {
+      addNewName();
+    } else if ((b = e.target.closest('[data-name]'))) {
       var n = b.getAttribute('data-name'), att = d.attendees.split(/\s*,\s*/).filter(String), i = att.indexOf(n);
       if (i >= 0) att.splice(i, 1); else att.push(n);
       d.attendees = att.join(', '); putDraft(d);
